@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ANANT GPT | Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        html, body { height: 100%; overflow: hidden; position: fixed; width: 100%; font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); display: flex; flex-direction: column; }
+        
+        .glass-header { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .chat-container { flex: 1; overflow-y: auto; padding-bottom: 30px; scroll-behavior: smooth; }
+        
+        /* Message Bubbles */
+        .ai-msg { background: white; border-radius: 20px 20px 20px 4px; max-width: 85%; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.03); }
+        .user-msg { background: #000000; color: white; border-radius: 20px 20px 4px 20px; max-width: 85%; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        /* Input Area */
+        .input-card { background: white; border-radius: 24px; box-shadow: 0 -5px 25px rgba(0,0,0,0.05); }
+        .mic-active { color: #ff4757 !important; animation: ripple 1.5s infinite; }
+        @keyframes ripple { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        
+        /* Quick Action Pill */
+        .action-pill { background: white; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; display: flex; items-center: center; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: all 0.2s; }
+        .action-pill:active { transform: scale(0.9); background: #eee; }
+
+        pre { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 12px; margin: 10px 0; font-size: 13px; position: relative; overflow-x: auto; }
+        .copy-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); color: white; padding: 4px 8px; border-radius: 6px; font-size: 10px; }
+        .sys-badge { font-size: 9px; font-weight: bold; padding: 2px 8px; border-radius: 20px; background: #ebf5ff; color: #007aff; margin-bottom: 6px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <script>
+        const GLOBAL_ADMIN_KEY = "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"; 
+        const OWNER = "Anant";
+    </script>
+
+    <header class="p-4 glass-header flex justify-between items-center sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar()" class="p-2 hover:bg-gray-100 rounded-full transition"><i data-lucide="menu"></i></button>
+            <h1 class="text-xl font-black tracking-tighter text-black">ANANT GPT</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <div id="batteryDisplay" class="flex items-center gap-1 text-xs font-bold text-gray-600">
+                <i data-lucide="battery" class="w-4 h-4"></i> <span id="battLevel">--%</span>
+            </div>
+            <div class="w-3 h-3 rounded-full bg-green-500 border-2 border-white shadow-sm"></div>
+        </div>
+    </header>
+
+    <div id="sidebarOverlay" onclick="toggleSidebar()" class="hidden fixed inset-0 bg-black/20 backdrop-blur-sm z-40"></div>
+    <aside id="sidebar" class="fixed inset-y-0 left-0 w-72 bg-white transform -translate-x-full transition-transform duration-300 z-50 p-6 shadow-2xl">
+        <h2 class="text-2xl font-bold mb-8">History</h2>
+        <button onclick="location.reload()" class="w-full p-4 bg-black text-white rounded-2xl font-bold mb-6 flex items-center justify-center gap-2">
+            <i data-lucide="plus"></i> New Chat
+        </button>
+        <div id="historyList" class="space-y-3"></div>
+    </aside>
+
+    <main id="chatWindow" class="chat-container p-4 space-y-6"></main>
+
+    <div class="flex gap-2 px-4 mb-2 overflow-x-auto no-scrollbar">
+        <button onclick="handleSend('Open YouTube')" class="action-pill text-red-600"><i data-lucide="youtube" class="w-3 h-3"></i> YouTube</button>
+        <button onclick="handleSend('Open Instagram')" class="action-pill text-pink-600"><i data-lucide="instagram" class="w-3 h-3"></i> Instagram</button>
+        <button onclick="handleSend('Open WhatsApp')" class="action-pill text-green-600"><i data-lucide="message-circle" class="w-3 h-3"></i> WhatsApp</button>
+        <button onclick="handleSend('Battery status')" class="action-pill text-blue-600"><i data-lucide="zap" class="w-3 h-3"></i> Battery</button>
+    </div>
+
+    <footer class="p-4 bg-transparent pt-0">
+        <div class="max-w-4xl mx-auto input-card p-2 flex items-end gap-2 border border-white/50">
+            <button onclick="startVoice()" class="p-3 text-gray-400 hover:text-black transition">
+                <i id="micIcon" data-lucide="mic" class="w-6 h-6"></i>
+            </button>
+            
+            <textarea id="userInput" rows="1" placeholder="Ask anything or 'Open YouTube'..." 
+                class="flex-1 bg-transparent p-3 outline-none resize-none max-h-40 text-[16px] font-medium"
+                oninput="this.style.height='';this.style.height=this.scrollHeight+'px'"></textarea>
+            
+            <button onclick="handleSend()" class="bg-black text-white p-4 rounded-2xl hover:scale-105 active:scale-95 transition-all shadow-lg">
+                <i data-lucide="send" class="w-5 h-5"></i>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+        const chatWindow = document.getElementById('chatWindow');
+        const userInput = document.getElementById('userInput');
+        const synth = window.speechSynthesis;
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        }
+
+        async function updateBattery() {
+            if (navigator.getBattery) {
+                const b = await navigator.getBattery();
+                document.getElementById('battLevel').innerText = Math.round(b.level * 100) + "%";
+            }
+        }
+        updateBattery();
+
+        function runCommand(input) {
+            const cmd = input.toLowerCase();
+            
+            if (cmd.includes("battery") || cmd.includes("बैटरी")) {
+                updateBattery();
+                const level = document.getElementById('battLevel').innerText;
+                addMsg(`Current Battery is ${level}.`, 'ai', 'System');
+                speak(`Your battery is at ${level}`);
+                return true;
+            }
+
+            if (cmd.includes("open") || cmd.includes("खोलो")) {
+                const target = cmd.replace("open", "").replace("खोलो", "").trim();
+                const apps = {
+                    "youtube": "intent://www.youtube.com#Intent;package=com.google.android.youtube;scheme=https;end",
+                    "instagram": "intent://instagram.com#Intent;package=com.instagram.android;scheme=https;end",
+                    "whatsapp": "whatsapp://send",
+                    "camera": "intent://#Intent;action=android.media.action.IMAGE_CAPTURE;end",
+                    "maps": "google.navigation:q=home",
+                    "google": "https://google.com"
+                };
+                
+                if (apps[target]) {
+                    addMsg(`Launching ${target.toUpperCase()}...`, 'ai', 'App Manager');
+                    speak(`Opening ${target}`);
+                    setTimeout(() => window.location.href = apps[target], 800);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function speak(text) {
+            synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text.replace(/```[\s\S]*?```/g, "")); 
+            utterance.lang = text.match(/[\u0900-\u097F]/) ? 'hi-IN' : 'en-US';
+            synth.speak(utterance);
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if(SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.onstart = () => document.getElementById('micIcon').classList.add('mic-active');
+            recognition.onend = () => document.getElementById('micIcon').classList.remove('mic-active');
+            recognition.onresult = (e) => { userInput.value = e.results[0][0].transcript; handleSend(); };
+            window.startVoice = () => recognition.start();
+        }
+
+        async function handleSend(manualTxt = null) {
+            const txt = manualTxt || userInput.value.trim();
+            if(!txt) return;
+
+            addMsg(txt, 'user');
+            userInput.value = "";
+            userInput.style.height = 'auto';
+
+            if (runCommand(txt)) return;
+
+            try {
+                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${GLOBAL_ADMIN_KEY}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        model: "llama-3.3-70b-versatile",
+                        messages: [{ role: "system", content: `You are ANANT GPT. Owner: ${OWNER}.` }, { role: "user", content: txt }]
+                    })
+                });
+                const data = await res.json();
+                const reply = data.choices[0].message.content;
+                addMsg(reply, 'ai', 'ANANT GPT');
+                speak(reply);
+            } catch { addMsg("Connection Error.", 'ai'); }
+        }
+
+        function addMsg(text, role, badge = null) {
+            const d = document.createElement('div');
+            d.className = `p-4 ${role === 'user' ? 'user-msg ml-auto' : 'ai-msg mr-auto'} animate-in fade-in slide-in-from-bottom-2`;
+            let formatted = text.replace(/```([\s\S]*?)```/g, (m, code) => {
+                const id = 'c'+Math.random().toString(36).substr(2,5);
+                return `<pre><code id="${id}">${code.trim()}</code><button class="copy-btn" onclick="copyC('${id}', this)">Copy</button></pre>`;
+            });
+            let badgeHtml = badge ? `<span class="sys-badge">${badge}</span>` : "";
+            d.innerHTML = `${badgeHtml}<p class="text-[15px] leading-relaxed">${formatted}</p>`;
+            chatWindow.appendChild(d);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            lucide.createIcons();
+        }
+
+        window.copyC = (id, btn) => {
+            navigator.clipboard.writeText(document.getElementById(id).innerText);
+            btn.innerText = "Copied!";
+            setTimeout(() => btn.innerText = "Copy", 2000);
+        };
+    </script>
+</body>
+</html>
